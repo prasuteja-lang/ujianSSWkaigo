@@ -485,7 +485,7 @@
 /* =====================================================================
    KONFIGURASI: isi dua baris ini saja
    ===================================================================== */
-const API_URL    = "https://script.google.com/macros/s/AKfycbzqeRNGbJZW5B3hz1sU8xT2oX_BdI8vrjtCSiG_F4JnF7Za-eGNyMxDWG3vCjZD-GoV/exec";   // URL deployment Apps Script (berakhiran /exec)
+const API_URL    = "https://script.google.com/macros/s/AKfycbwgTZph8E1khU4FIWABy2J9_JThOmqRrsiAytyyoNdRmjfynSwnv5UtZ3h8F4yIUy4/exec";   // URL deployment Apps Script (berakhiran /exec)
 const PORTAL_URL = "";                                      // (opsional) URL Portal, untuk tombol "Buka Portal"
 
 /* =====================================================================
@@ -510,12 +510,13 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
       const to = setTimeout(() => ctl.abort(), batas);
       try {
         // Tanpa header Content-Type = text/plain -> "simple request", tidak ada preflight CORS
-        const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ fn: fn, args: args }), redirect: "follow", signal: ctl.signal });
+        const res = await fetch(API_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ fn: fn, args: args }), signal: ctl.signal });
         const txt = await res.text();
         let j = null; try { j = JSON.parse(txt); } catch (e) {}
         if (!j || typeof j !== "object") throw galat("Server tidak mengembalikan data yang benar (HTTP " + res.status + "). Pastikan Web App dideploy dengan akses \"Anyone\" dan versi terbaru, URL berakhiran /exec.", false);
-        if (!j.ok) throw galat(j.error || "Galat server.", true);   // galat aplikasi (mis. "Sesi berakhir"): jangan diulang
-        return j.data;
+        const sukses = (j.ok === true) || (j.s === 1);
+        if (!sukses) throw galat(j.error || j.e || "Galat server.", true);   // galat aplikasi (mis. "Sesi berakhir"): jangan diulang
+        return (j.ok === true) ? j.data : j.r;
       } catch (e) {
         if (e && e.final) throw e;
         terakhir = (e && e.name === "AbortError") ? galat("Server terlalu lama menjawab.", false)
