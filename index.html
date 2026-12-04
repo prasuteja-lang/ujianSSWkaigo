@@ -485,7 +485,7 @@
 /* =====================================================================
    KONFIGURASI: isi dua baris ini saja
    ===================================================================== */
-const API_URL    = "https://script.google.com/macros/s/AKfycbzqeRNGbJZW5B3hz1sU8xT2oX_BdI8vrjtCSiG_F4JnF7Za-eGNyMxDWG3vCjZD-GoV/exec";   // URL deployment Apps Script (berakhiran /exec)
+const API_URL    = "GANTI_DENGAN_URL_WEB_APP_ANDA/exec";   // URL deployment Apps Script (berakhiran /exec)
 const PORTAL_URL = "";                                      // (opsional) URL Portal, untuk tombol "Buka Portal"
 
 /* =====================================================================
@@ -501,7 +501,7 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
   const galat = (msg, final) => { const e = new Error(msg); e.final = !!final; return e; };
 
   async function panggil(fn, args){
-    if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw galat("API_URL belum diisi di index.html.", true);
+    if (!/^https:\/\//.test(API_URL) || /GANTI_DENGAN/.test(API_URL)) throw galat("API_URL di index.html belum benar (sekarang: \"" + API_URL + "\"). Isi dengan URL Web App Apps Script yang berakhiran /exec.", true);
     const maks = AMAN[fn] ? 3 : 1;
     const batas = fn === "sesi" ? 25000 : 60000;
     let terakhir = null;
@@ -519,7 +519,7 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
       } catch (e) {
         if (e && e.final) throw e;
         terakhir = (e && e.name === "AbortError") ? galat("Server terlalu lama menjawab.", false)
-                 : (e instanceof TypeError) ? galat("Tidak bisa terhubung ke server. Periksa koneksi internet.", false)
+                 : (e instanceof TypeError) ? galat("Tidak bisa terhubung ke server. Periksa internet. Jika internet normal: pastikan Web App Apps Script sudah di-deploy ulang sebagai New version (dengan doPost) dan akses \"Anyone\".", false)
                  : e;
         if (n < maks - 1) await tidur(800 * (n + 1));
       } finally { clearTimeout(to); }
