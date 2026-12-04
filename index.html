@@ -33,12 +33,10 @@
     display:flex;justify-content:center;padding:16px}
   .wrap{width:100%;max-width:480px}
 
-  /* ===== Mode ujian (dari Room): layar penuh + kunci bila keluar halaman ===== */
-  #fsov,#lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px}
-  #fsov{z-index:99999;background:rgba(10,16,30,.96)}
+  /* ===== Mode ujian (dari Room): kunci bila keluar halaman ===== */
+  #lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;padding:24px}
   #lock{z-index:100000;background:rgba(200,16,46,.97)}
-  #fsov .box,#lock .box{max-width:440px}#fsov h2,#lock h2{margin:0 0 12px;font-size:26px}#fsov p,#lock p{line-height:1.8;margin:0 0 18px}
-  #fsov button{background:#fff;color:#12294A;border:0;border-radius:12px;padding:14px 26px;font-size:18px;font-weight:800;cursor:pointer}
+  #lock .box{max-width:440px}#lock h2{margin:0 0 12px;font-size:26px}#lock p{line-height:1.8;margin:0 0 18px}
   body.exam{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   body.exam input,body.exam textarea{-webkit-user-select:text;user-select:text}
   .hidden{display:none!important}
@@ -281,7 +279,6 @@
     <button type="button" class="back" id="pbBatal">Batal</button>
   </div>
 </div>
-<div id="fsov" class="hidden" role="alertdialog"><div class="box"><h2>Mode ujian: layar penuh</h2><p>Ujian dikerjakan dalam tampilan penuh. Tekan tombol di bawah untuk melanjutkan.</p><button id="fsbtn" type="button">Masuk layar penuh</button></div></div>
 <div id="lock" class="hidden" role="alertdialog" aria-live="assertive"><div class="box"><h2>Layar dikunci</h2><p id="lm"></p><p id="lst" style="font-weight:700"></p></div></div>
 <div class="wrap">
 
@@ -485,7 +482,7 @@
 /* =====================================================================
    KONFIGURASI: isi dua baris ini saja
    ===================================================================== */
-const API_URL    = "https://script.google.com/macros/s/AKfycbwgTZph8E1khU4FIWABy2J9_JThOmqRrsiAytyyoNdRmjfynSwnv5UtZ3h8F4yIUy4/exec";   // URL deployment Apps Script (berakhiran /exec)
+const API_URL    = "GANTI_DENGAN_URL_WEB_APP_ANDA/exec";   // URL deployment Apps Script (berakhiran /exec)
 const PORTAL_URL = "";                                      // (opsional) URL Portal, untuk tombol "Buka Portal"
 
 /* =====================================================================
@@ -640,14 +637,15 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
   }
   function aktifHapus(){ try { localStorage.removeItem(aktifKey()); } catch (e) {} }
 
-  // ===== Draft realtime ke server =====
+  // ===== Draft realtime ke server (HANYA mode Ujian; Latihan tidak dicatat) =====
   const DR = { dirty: false, busy: false, freeze: false, j: "", nm: "", obj: null, t: null };
   function draftTandai(j, nm, obj){
+    if (!EX.on) return;   // Latihan: tidak kirim draft ke server
     DR.freeze = false; DR.j = j; DR.nm = nm; DR.obj = obj; DR.dirty = true;
     if (!DR.t) DR.t = setInterval(draftKirim, 8000);
   }
   function draftKirim(){
-    if (!SESI.ok || !DR.dirty || DR.busy || DR.freeze || !DR.obj) return;
+    if (!SESI.ok || !EX.on || !DR.dirty || DR.busy || DR.freeze || !DR.obj) return;
     DR.busy = true; DR.dirty = false;
     const pos = DR.j === "K" ? (DR.obj.i || 0) : (DR.obj.si || 0);
     google.script.run
@@ -1326,14 +1324,6 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
     if (!EX.on) return;
     if (id === "sSoal" || id === "sSsw") { EX.mode = id === "sSoal" ? "K" : "S"; guardOn(); } else guardOff();
   }
-  function fsOK(){ const e = document.documentElement; return !!(e.requestFullscreen || e.webkitRequestFullscreen) && !/iPhone|iPod/.test(navigator.userAgent); }
-  function fsAktif(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-  function goFS(){ try { const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (f) { const p = f.call(e); if (p && p.catch) p.catch(() => {}); } } catch (x) {} }
-  function exitFS(){ try { if (document.fullscreenElement && document.exitFullscreen) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); } } catch (x) {} }
-  function fsCek(){ $("fsov").classList.toggle("hidden", !(EX.jalan && !EX.np && fsOK() && !fsAktif())); }
-  document.addEventListener("fullscreenchange", () => setTimeout(fsCek, 150));
-  document.addEventListener("webkitfullscreenchange", () => setTimeout(fsCek, 150));
-  $("fsbtn").onclick = () => { goFS(); setTimeout(fsCek, 400); };
   function wake(){ try { if (navigator.wakeLock && !EX.wl) navigator.wakeLock.request("screen").then(l => { EX.wl = l; l.addEventListener("release", () => { EX.wl = null; }); }).catch(() => {}); } catch (e) {} }
   function ctxAlarm(){ if (!EX.ac) { try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) EX.ac = new AC(); } catch (e) {} } return EX.ac; }
   document.addEventListener("pointerdown", () => { if (EX.on) { const c = ctxAlarm(); try { if (c && c.resume) c.resume(); } catch (e) {} } }, true);
@@ -1354,7 +1344,7 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
   function guardOn(){
     EX.jalan = true; document.body.classList.add("exam");
     window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ""; return ""; };
-    wake(); if (!EX.np) { goFS(); setTimeout(fsCek, 700); }
+    wake();
     clearInterval(LP.t); LP.t = setInterval(kirimProgres, 8000); setTimeout(kirimProgres, 1500);
   }
   function guardOff(){
@@ -1362,8 +1352,8 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
     if (!EX.jalan && !EX.lock) return;
     EX.jalan = false; document.body.classList.remove("exam"); window.onbeforeunload = null;
     clearTimeout(EX.t); clearTimeout(EX.kp); EX.kid = ""; diam(); EX.lock = false;
-    $("lock").classList.add("hidden"); $("fsov").classList.add("hidden");
-    try { if (EX.wl) EX.wl.release(); } catch (e) {} EX.wl = null; exitFS();
+    $("lock").classList.add("hidden");
+    try { if (EX.wl) EX.wl.release(); } catch (e) {} EX.wl = null;
   }
   function sisaTeks(){ return ""; }
   function tampilLock(){
@@ -1435,8 +1425,7 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
   function setNp(v){
     if (EX.np === v) return;
     EX.np = v;
-    if (v) { clearTimeout(EX.t); if (EX.lock) bukaLock(); $("fsov").classList.add("hidden"); }
-    else if (EX.jalan) fsCek();
+    if (v) { clearTimeout(EX.t); if (EX.lock) bukaLock(); }
   }
   function kirimProgres(){
     if (!EX.on || !EX.jalan || LP.kick) return;
