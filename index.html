@@ -590,8 +590,22 @@ const PORTAL_URL = "";                                      // (opsional) URL Po
       // galat dari server (bukan jaringan) yang menyebut sesi/tiket = tiket tidak sah
       if (/sesi|tiket/i.test(m) && !/terhubung|terlalu lama|Web App/i.test(m)) hapusT();
       gagal(m || "Gagal menghubungi server.", true);
+      if (/terhubung/i.test(m)) diagnosa();
     });
   }
+  // Uji URL /exec dengan GET untuk menemukan penyebab pasti
+  function diagnosa(){
+    const tambah = t => { $("muatErr").innerHTML += '<div style="margin-top:12px;padding:10px;border:2px dashed var(--bad);border-radius:12px;text-align:left;font-size:.9rem;color:var(--ai)"><b>Diagnosa:</b> ' + t + '</div>'; };
+    fetch(API_URL, { method: "GET", redirect: "follow" }).then(r => r.text().then(txt => {
+      let j = null; try { j = JSON.parse(txt); } catch (e) {}
+      if (j && j.ok) tambah("GET ke URL berhasil, tetapi POST gagal. Kemungkinan <code>doPost</code> belum ada di versi yang ter-deploy. Tempel isi Code-PATCH.gs, lalu Deploy &gt; Manage deployments &gt; Edit &gt; Version: <b>New version</b>.");
+      else if (/accounts\.google\.com|Sign in|Masuk/i.test(txt)) tambah("URL meminta login Google. Ubah <b>Who has access</b> menjadi <b>Anyone</b> lalu deploy New version.");
+      else tambah("URL membalas halaman selain JSON (HTTP " + r.status + "). Kemungkinan masih versi lama (doGet lama dengan HtmlService) atau patch belum ditempel. Hapus doGet lama, tempel Code-PATCH.gs, deploy New version.");
+    })).catch(e => {
+      tambah("Browser tidak bisa membaca jawaban dari URL ini sama sekali (" + esc2(e && e.name) + ": " + esc2(e && e.message) + "). Penyebab umum: (1) Who has access belum <b>Anyone</b>; (2) deployment belum diperbarui ke New version; (3) URL salah/deployment lama dihapus; (4) ekstensi browser/adblock memblokir script.google.com. Coba buka halaman di incognito tanpa ekstensi.");
+    });
+  }
+  const esc2 = s => String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   $("muatCoba").onclick = mulai;
 
   /* =================================================================
